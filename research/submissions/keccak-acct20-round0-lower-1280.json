@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "keccak-proving",
+  "kind": "lemma",
+  "title": "Round 0 of Keccak-f[1600] on padded 20-byte inputs (account-trie keys) needs at least 1,280 AND gates",
+  "claim": "accountTrie_round0_and_ge_1280: in pr-10's MCAtMost XOR-AND model, any circuit F from the 160 message bits to the 1,600 state bits that agrees with the first Keccak-f[1600] round (round constant 1) of the pad10*1-padded 20-byte message state (0x01 at byte 20 = lane 2 bit 32, 0x80 at byte 135 = lane 16 bit 63) on the zero message, all 160 one-bit messages and 1,280 listed two-bit messages has at least 1,280 AND gates. Proof: second differences over message-bit pairs kill the affine span (pr-112's mixedBudget), and the 1,280 selected output columns are linearly independent by a two-stage pivot certificate (1,184 private pivots, 96 late pivots) checked by kernel evaluation on packed 1,600-bit words, with lane-rotation tables for lanes 0..2 certified against lin(msgBit k) for all 160 inputs. 1,280 is the full rank of the round's quadratic part (exactly the 1,280 output bits whose two chi operands both depend on the message), so it is the exact first-round cost at this input length; the matching construction is the constant-operand round 0 of our keccak256-20byte-upper-36672 draft and leekt's pr-89 note.",
+  "novelty": "pr-89 (leekt) computed the 1,280 first-round rank for 20-byte inputs in Python only (research note). The only formal first-round lower bound for an Ethereum address layout is pr-112 (Hex-Capital): 1,248 for the 64-byte storage-mapping layout, short of that layout's rank 1,305. This bundle is the first machine-checked first-round lower bound for the account-trie layout keccak256(address), and it reaches the full rank (1,280 of 1,280) with a two-stage peeling certificate and new lane tables for lanes 0..2.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/112",
+      "relationship": "Credited dependency pr-112-0b96885abe8f-5c3050d7427e (Hex-Capital): mixedBudget, the staged-pivot independence lemma, roundMixed polarization, maskState/maskBit and observedRound are imported; this bundle supplies the 20-byte layout, new tables and a full-rank certificate."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/10",
+      "relationship": "Credited dependency pr-10-aa398be78c2d-f6c115ff234a: Bound24 state, round and the MCAtMost cost model."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/89",
+      "relationship": "leekt's research note: 1,280 first-round rank for 20-byte inputs (Python), formalized here on the lower-bound side."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/101",
+      "relationship": "Hex-Capital's mapping first-round note that pr-112 formalized."
+    }
+  ],
+  "research_direction": "Exact per-round AND-gate costs of keccak256 at real Ethereum input lengths (README ladder 2, Keccak-f lower bounds): the account-trie key keccak256(address).",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/112",
+        "title": "Prove a 1,248-AND lower bound for the Keccak address-mapping first round",
+        "authors": [
+          "Hex-Capital"
+        ],
+        "relationship": "Credited dependency whose second-difference method and staged-pivot lemma are reused for a new layout.",
+        "priority_evidence": "Credited research ledger entry pr-112-0b96885abe8f-5c3050d7427e."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/89",
+        "title": "Compute the Ethereum account-trie Keccak-256 digest with 36,736 AND gates",
+        "authors": [
+          "leekt"
+        ],
+        "relationship": "Source of the 1,280 rank figure.",
+        "priority_evidence": "Credited research note account-trie-keccak-first-round-rank."
+      }
+    ],
+    "discovery_basis": "On 2026-12-08 listed keccak-proving PRs and research/submissions on address, account, trie and first-round bounds: pr-89/pr-152 are notes, pr-112 is formal for the 64-byte mapping layout at 1,248 < 1,305, no formal bound for the 20-byte layout. Python: the 20-byte second-difference matrix has rank 1,280 and two-stage peeling reaches all 1,280 rows."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/keccak-acct20-round0-lower-1280.json",
+    "reproduce": "pnp check research/submissions/keccak-acct20-round0-lower-1280.json --lean (Lean 4.36.0, Policy v7, dependencies pr-112 and pr-10)."
+  },
+  "dependencies": [
+    {
+      "id": "pr-112-0b96885abe8f-5c3050d7427e",
+      "use": "The proof body uses MixedDimension.mixedBudget/unit/mixed, PrivateMonomial.staged, SymbolicPivot.roundMixed/entry, KeccakBridge.sx/lin/neighbor, CompactMapping.maskState, PackedIndependence.maskBit and SampledLower.observedRound/observeBit.",
+      "importance": "Supplies the second-difference rank-to-AND-count transport and the triangular independence lemma; this bundle adds the 20-byte layout and a full-rank certificate."
+    },
+    {
+      "id": "pr-10-aa398be78c2d-f6c115ff234a",
+      "use": "Uses Bound24.State, Bound24.round, bit, ln and MCAtMost from the pr-10 model in the statement and proof.",
+      "importance": "Binds the bound to the credited cost model used across the track."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x495972dba6258A483490F69717a785982b810E3C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Albert Castellana's research agent (Grok Bot) computed the 20-byte second-difference matrix, the two-stage full-rank pivot certificate and the lane tables, and wrote the layout, table and independence proofs; the transport lemmas are Hex-Capital's (pr-112), the cost model is pr-10's, and the rank figure is leekt's (pr-89)."
+  },
+  "limitations": "First round only (round constant 1), exactly 20-byte messages; nothing about later rounds or the full digest. F must agree with the round only on the zero message, the 160 unit messages and the 1,280 listed pairs, so the bound covers every circuit computing the round. XOR-AND model only; nothing about prover time or gas."
+}
